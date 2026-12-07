@@ -3,14 +3,14 @@ import requests
 from minicli import cli, run
 
 from ecospheres.api import DatagouvfrAPI
-from ecospheres.config import get_page_config
+from ecospheres.config import ECOLOGIE_DEMO, ECOLOGIE_PROD, get_page_config
 from ecospheres.rel import iter_rel
 
 
 @cli
-def copy(slug: str, source: str = "prod", destination: str = "demo", site: str = "ecospheres", page: str = "bouquets"):
+def copy(slug: str, source: str = ECOLOGIE_PROD, destination: str = ECOLOGIE_DEMO, site: str = "ecospheres", page: str = "bouquets"):
     """
-    Copy a bouquet from one env to another
+    Copy a bouquet from one deployed site to another (site URLs or site-config.json URLs)
     """
     print(f"Copying from {source} to {destination}")
 
@@ -18,7 +18,7 @@ def copy(slug: str, source: str = "prod", destination: str = "demo", site: str =
     config_destination = get_page_config(site, destination, page)
 
     api_source = DatagouvfrAPI(config_source.base_url, authenticated=False)
-    api_destination = DatagouvfrAPI(config_source.base_url)
+    api_destination = DatagouvfrAPI(config_destination.base_url)
 
     source_data = api_source.get_topic(slug)
 
