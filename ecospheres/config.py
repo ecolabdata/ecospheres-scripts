@@ -1,54 +1,47 @@
 from dataclasses import dataclass
-from pathlib import Path
 
 import requests
-import yaml
+
+ECOLOGIE_PROD = "https://ecologie.data.gouv.fr"
+ECOLOGIE_DEMO = "https://demo.ecologie.data.gouv.fr"
 
 
-def get_config(site: str, env: str) -> dict:
-    is_known_env = env in ["demo", "prod"]
-    config_path = Path(env) if Path(env).exists() else None
-    if not is_known_env and not config_path:
-        raise ValueError(f"Unknown env or config file {env}")
-    if not config_path:
-        gh_base_url = "https://raw.githubusercontent.com/opendatateam/udata-front-kit"
-        if site == "ecospheres":
-            url = f"{gh_base_url}/ecospheres-{env}/configs/ecospheres/config.yaml"
-        else:
-            url = f"{gh_base_url}/main/configs/{site}/config.yaml"
-        r = requests.get(url)
-        r.raise_for_status()
-        data = r.text
-    else:
-        data = config_path.read_text()
-    parsed_data = yaml.safe_load(data)
+def get_config(url: str) -> dict:
+    """
+    Fetch the resolved udata-front-kit config published by a deployed site.
 
-    # sanity check on base_url vs env
-    # TODO: only a warning?
-    base_url = parsed_data["datagouvfr"]["base_url"]
-    if env == "demo" and "demo.data.gouv.fr" not in base_url:
-        raise ValueError(f"Invalid base_url for demo env: {base_url}")
+    `url` is the site's URL (e.g. https://demo.ecologie.data.gouv.fr) or
+    the URL of its site-config.json.
+    """
+    if not url.endswith(".json"):
+        url = f"{url.rstrip('/')}/site-config.json"
+    r = requests.get(url)
+    r.raise_for_status()
+    # SPA fallback serves index.html with a 200 when the file is missing
+    if "json" not in r.headers.get("content-type", ""):
+        raise ValueError(f"{url} did not return JSON (got {r.headers.get('content-type')})")
+    return r.json()
 
-    return parsed_data
 
 @dataclass
 class PageConfig:
     site: str
-    env: str
+    url: str
     base_url: str
     page: str
     universe_query: dict
 
 
-def get_page_config(site: str, env: str, page: str) -> PageConfig:
-    config = get_config(site, env)
+def get_page_config(site: str, url: str, page: str) -> PageConfig:
+    config = get_config(url)
     if page not in config["pages"]:
-        raise ValueError(f"Unknown page '{page}' for site '{site}'")
-    print(f"Loaded config for site '{site}' on env '{env}' and page '{page}'")
+        raise ValueError(f"Unknown page '{page}' in {url}")
+    base_url = config["datagouvfr"]["base_url"]
+    print(f"Loaded config from {url} for page '{page}': data.gouv.fr instance is {base_url}")
     return PageConfig(
         site = site,
-        env = env,
-        base_url = config["datagouvfr"]["base_url"],
+        url = url,
+        base_url = base_url,
         page = page,
         universe_query = config["pages"][page]["universe_query"],
     )

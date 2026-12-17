@@ -1,6 +1,8 @@
 import json
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
+
 from minicli import cli, run
 
 from ecospheres.api import DatagouvfrAPI
@@ -9,29 +11,29 @@ from ecospheres.rel import iter_rel
 
 
 @cli
-def backup(env: str, site: str = "ecospheres", page: str = "bouquets"):
+def backup(url: str, site: str = "ecospheres", page: str = "bouquets"):
     """
-    Backup bouquets for a given environment and site
+    Backup bouquets for a given deployed site
 
-    Creates backup/{site}/{env}/ directory and saves each bouquet payload as JSON
+    Creates backup/{site}/{host}/ directory and saves each bouquet payload as JSON
     with filename being the bouquet ID and its elements in a separate file.
 
-    :env: Target environment (demo, prod, or config file path)
+    :url: Deployed site URL (e.g. https://demo.ecologie.data.gouv.fr) or its site-config.json URL
     :site: Site name (default: ecospheres)
     :page: Page name (default: bouquets)
     """
-    config = get_page_config(site, env, page)
+    config = get_page_config(site, url, page)
     api = DatagouvfrAPI(config.base_url, authenticated=True)
 
     # Create backup directory
-    backup_dir = Path("backup") / site / env / datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_dir = Path("backup") / site / urlparse(config.base_url).netloc / datetime.now().strftime("%Y%m%d_%H%M%S")
     backup_dir.mkdir(parents=True, exist_ok=True)
 
     # Get all bouquets including private ones
     universe_tag = config.universe_query["tag"]
     bouquets = api.get_topics(universe_tag, include_private=True)
 
-    print(f"Found {len(bouquets)} bouquets for {site} on {env}")
+    print(f"Found {len(bouquets)} bouquets for {site} on {config.base_url}")
 
     # Backup each bouquet
     for bouquet in bouquets:

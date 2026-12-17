@@ -26,10 +26,12 @@ pip install -e .
 Copie un bouquet d'un environnement à l'autre.
 
 ```shell
-python ecospheres/bouquets.py copy itineraires-fraicheur [--source prod] [--destination demo]
+python ecospheres/bouquets.py copy itineraires-fraicheur [--source https://ecologie.data.gouv.fr] [--destination https://demo.ecologie.data.gouv.fr]
 ```
 
-`source` et `destination` peuvent valoir `demo` ou `prod` et on récupère dans ce cas la configuration depuis le dépôt github. Il est aussi possible de fournir le chemin d'un fichier de configuration local.
+`source` et `destination` sont les URLs de sites déployés (ecologie prod et demo par défaut). La configuration est lue depuis le `/site-config.json` publié par chaque site, c'est-à-dire la configuration résolue réellement utilisée, et l'instance data.gouv.fr ciblée (`datagouvfr.base_url`) est affichée au chargement. On peut aussi passer directement l'URL d'un `site-config.json`.
+
+`bouquet-backup.py` prend de la même façon une URL de site.
 
 
 ### Harvest
